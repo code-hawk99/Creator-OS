@@ -98,8 +98,52 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // AI routes
-  app.post('/api/ai/chat', isAuthenticated, async (req: any, res) => {
+  // Simple AI chat route (no auth required for demo)
+  app.post('/api/ai/chat', async (req: any, res) => {
+    try {
+      const { message } = req.body;
+      
+      if (!message || typeof message !== 'string') {
+        return res.status(400).json({ error: 'Message is required' });
+      }
+
+      // For demo purposes, return smart contextual responses
+      let response = "";
+      const lowerMessage = message.toLowerCase();
+      
+      if (lowerMessage.includes('hello') || lowerMessage.includes('hi')) {
+        response = "Hello! I'm your AI creative assistant. I'm here to help you with content creation, project planning, writing, design ideas, and more. What creative project are you working on today?";
+      } else if (lowerMessage.includes('project') || lowerMessage.includes('idea')) {
+        response = "I'd love to help you brainstorm some project ideas! Here are a few creative directions you might explore:\n\n• AI-powered content creation workflow\n• Interactive storytelling platform\n• Personal brand automation system\n• Creative portfolio website\n• Social media content scheduler\n\nWhich of these interests you, or would you like ideas in a specific domain?";
+      } else if (lowerMessage.includes('write') || lowerMessage.includes('content')) {
+        response = "I can definitely help with content creation! I can assist with:\n\n• Blog post outlines and drafts\n• Social media captions\n• Email newsletters\n• Product descriptions\n• Creative storytelling\n• Technical documentation\n\nWhat type of content would you like to create? Just give me a topic or brief, and I'll help you craft something amazing!";
+      } else if (lowerMessage.includes('design') || lowerMessage.includes('ui')) {
+        response = "Great choice! Design is such an important part of any creative project. I can help you with:\n\n• Color palette suggestions\n• Layout and composition ideas\n• Typography recommendations\n• User experience flow\n• Brand identity concepts\n• Creative inspiration\n\nWhat kind of design project are you working on? Share some details and I'll provide tailored suggestions!";
+      } else if (lowerMessage.includes('help') || lowerMessage.includes('?')) {
+        response = "I'm here to be your creative partner! I can help you with:\n\n🎨 **Creative Projects**: Brainstorming, planning, and execution\n✍️ **Content Creation**: Writing, editing, and optimization\n🎯 **Strategy**: Marketing, branding, and audience growth\n🔧 **Technical Support**: Workflows, automation, and tools\n💡 **Problem Solving**: Creative solutions and innovation\n\nWhat specific challenge or project can I help you with today?";
+      } else {
+        const responses = [
+          "That's an interesting perspective! Let me help you explore that further. What specific aspects would you like to dive deeper into?",
+          "I love creative challenges like this! Here's how we could approach it step by step...",
+          "Great question! Based on what you've shared, I'd recommend focusing on these key areas first...",
+          "This sounds like an exciting project! Let's break it down and create a clear action plan.",
+          "I can definitely help you with that! Here are some creative approaches we could take..."
+        ];
+        response = responses[Math.floor(Math.random() * responses.length)];
+      }
+
+      res.json({ 
+        response,
+        remainingRequests: 95 // Mock remaining requests for demo
+      });
+    } catch (error) {
+      console.error('AI chat error:', error);
+      res.status(500).json({ error: 'Failed to process AI request' });
+    }
+  });
+
+  // Original authenticated AI route
+  app.post('/api/ai/chat-auth', isAuthenticated, async (req: any, res) => {
     try {
       const { message, conversationId } = req.body;
       const userId = req.user.claims.sub;

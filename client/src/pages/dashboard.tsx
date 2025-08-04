@@ -15,26 +15,32 @@ export default function Dashboard() {
   const { toast } = useToast();
   const { user, isAuthenticated, isLoading } = useAuth();
 
-  // Redirect to login if not authenticated
-  useEffect(() => {
-    if (!isLoading && !isAuthenticated) {
-      toast({
-        title: "Unauthorized",
-        description: "You are logged out. Logging in again...",
-        variant: "destructive",
-      });
-      setTimeout(() => {
-        window.location.href = "/api/login";
-      }, 500);
-      return;
+  // Mock data for demonstration
+  const projects = [
+    {
+      id: '1',
+      title: 'AI Content Strategy',
+      description: 'Developing an AI-powered content creation workflow',
+      status: 'in-progress',
+      progress: 75,
+    },
+    {
+      id: '2', 
+      title: 'Creative Portfolio Website',
+      description: 'Building a stunning portfolio to showcase creative work',
+      status: 'planning',
+      progress: 25,
+    },
+    {
+      id: '3',
+      title: 'YouTube Channel Automation',
+      description: 'Automating video editing and publishing workflow',
+      status: 'completed',
+      progress: 100,
     }
-  }, [isAuthenticated, isLoading, toast]);
-
-  const { data: projects, isLoading: projectsLoading } = useQuery({
-    queryKey: ["/api/projects"],
-    enabled: isAuthenticated,
-    retry: false,
-  });
+  ];
+  
+  const projectsLoading = false;
 
   if (isLoading) {
     return (

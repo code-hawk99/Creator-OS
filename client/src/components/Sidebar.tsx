@@ -14,6 +14,13 @@ import {
 
 export default function Sidebar() {
   const { user } = useAuth();
+  
+  // Mock user data for demonstration
+  const mockUser = {
+    firstName: "Alex",
+    email: "alex@creator.com",
+    profileImageUrl: "https://images.unsplash.com/photo-1494790108755-2616b612b47c?ixlib=rb-4.0.3&auto=format&fit=crop&w=100&h=100"
+  };
 
   const navItems = [
     { icon: Home, label: "Dashboard", active: true },
@@ -69,13 +76,13 @@ export default function Sidebar() {
           onClick={() => window.location.href = '/api/logout'}
         >
           <img 
-            src={(user as any)?.profileImageUrl || "https://images.unsplash.com/photo-1494790108755-2616b612b47c?ixlib=rb-4.0.3&auto=format&fit=crop&w=100&h=100"} 
+            src={mockUser.profileImageUrl} 
             alt="User profile" 
             className="w-10 h-10 rounded-full object-cover" 
           />
           <div className="flex-1 text-left">
             <p className="font-medium text-gray-800">
-              {(user as any)?.firstName || (user as any)?.email || 'Creator'}
+              {mockUser.firstName}
             </p>
             <p className="text-sm text-gray-600">Creator Pro</p>
           </div>

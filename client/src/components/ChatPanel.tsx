@@ -12,120 +12,86 @@ import type { Message, Conversation } from "@shared/schema";
 
 export default function ChatPanel() {
   const [message, setMessage] = useState("");
-  const [currentConversationId, setCurrentConversationId] = useState<string | null>(null);
+  const [messages, setMessages] = useState<any[]>([]);
   const [isTyping, setIsTyping] = useState(false);
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const { user } = useAuth();
   const { toast } = useToast();
-  const queryClient = useQueryClient();
 
-  // Create initial conversation if none exists
-  const createConversationMutation = useMutation({
-    mutationFn: async () => {
-      const response = await apiRequest("POST", "/api/conversations", {
-        title: "AI Chat Session"
+  // Mock user data
+  const mockUser = {
+    firstName: "Alex",
+    profileImageUrl: "https://images.unsplash.com/photo-1494790108755-2616b612b47c?ixlib=rb-4.0.3&auto=format&fit=crop&w=60&h=60"
+  };
+
+  const messagesLoading = false;
+
+  // Send message to AI API
+  const sendMessage = async (messageContent: string) => {
+    if (!messageContent.trim()) return;
+    
+    // Add user message
+    const userMessage = {
+      id: Date.now().toString(),
+      role: 'user',
+      content: messageContent,
+      timestamp: new Date()
+    };
+    
+    setMessages(prev => [...prev, userMessage]);
+    setMessage("");
+    setIsTyping(true);
+
+    try {
+      // Call the AI API
+      const response = await fetch('/api/ai/chat', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ message: messageContent })
       });
-      return response.json();
-    },
-    onSuccess: (conversation: Conversation) => {
-      setCurrentConversationId(conversation.id);
-      queryClient.invalidateQueries({ queryKey: ["/api/conversations"] });
-    },
-    onError: (error: Error) => {
-      if (isUnauthorizedError(error)) {
-        toast({
-          title: "Unauthorized",
-          description: "You are logged out. Logging in again...",
-          variant: "destructive",
-        });
-        setTimeout(() => {
-          window.location.href = "/api/login";
-        }, 500);
+
+      if (!response.ok) {
+        throw new Error('Failed to get AI response');
       }
-    },
-  });
 
-  // Get conversations
-  const { data: conversations } = useQuery({
-    queryKey: ["/api/conversations"],
-    retry: false,
-  });
+      const data = await response.json();
 
-  // Get messages for current conversation
-  const { data: messages, isLoading: messagesLoading } = useQuery({
-    queryKey: ["/api/conversations", currentConversationId, "messages"],
-    enabled: !!currentConversationId,
-    retry: false,
-  });
+      const assistantMessage = {
+        id: (Date.now() + 1).toString(),
+        role: 'assistant',
+        content: data.response,
+        timestamp: new Date()
+      };
 
-  // Send message mutation
-  const sendMessageMutation = useMutation({
-    mutationFn: async (messageContent: string) => {
-      if (!currentConversationId) {
-        throw new Error("No conversation available");
-      }
-      
-      setIsTyping(true);
-      const response = await apiRequest("POST", "/api/ai/chat", {
-        message: messageContent,
-        conversationId: currentConversationId
-      });
-      return response.json();
-    },
-    onSuccess: (data) => {
-      queryClient.invalidateQueries({ 
-        queryKey: ["/api/conversations", currentConversationId, "messages"] 
-      });
       setIsTyping(false);
-      setMessage("");
+      setMessages(prev => [...prev, assistantMessage]);
       
-      if (data.remainingRequests !== undefined) {
-        toast({
-          title: "AI Response Generated",
-          description: `${data.remainingRequests} requests remaining this hour`,
-        });
-      }
-    },
-    onError: (error: Error) => {
+      toast({
+        title: "AI Response Generated",
+        description: `${data.remainingRequests || 95} requests remaining this hour`,
+      });
+    } catch (error) {
       setIsTyping(false);
-      if (isUnauthorizedError(error)) {
-        toast({
-          title: "Unauthorized",
-          description: "You are logged out. Logging in again...",
-          variant: "destructive",
-        });
-        setTimeout(() => {
-          window.location.href = "/api/login";
-        }, 500);
-      } else {
-        toast({
-          title: "Error",
-          description: error.message || "Failed to send message",
-          variant: "destructive",
-        });
-      }
-    },
-  });
+      toast({
+        title: "Error",
+        description: "Failed to get AI response. Please try again.",
+        variant: "destructive",
+      });
+    }
+  };
 
   // Auto-scroll to bottom when new messages arrive
   useEffect(() => {
     messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
   }, [messages, isTyping]);
 
-  // Initialize conversation on component mount
-  useEffect(() => {
-    if (!currentConversationId && (conversations as any)?.length === 0) {
-      createConversationMutation.mutate();
-    } else if (!currentConversationId && (conversations as any)?.length > 0) {
-      setCurrentConversationId((conversations as any)[0].id);
-    }
-  }, [conversations, currentConversationId]);
-
   const handleSendMessage = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!message.trim() || sendMessageMutation.isPending) return;
+    if (!message.trim() || isTyping) return;
     
-    sendMessageMutation.mutate(message);
+    sendMessage(message);
   };
 
   const quickActions = [
@@ -179,7 +145,7 @@ export default function ChatPanel() {
               
               {msg.role === 'user' && (
                 <img 
-                  src={(user as any)?.profileImageUrl || "https://images.unsplash.com/photo-1494790108755-2616b612b47c?ixlib=rb-4.0.3&auto=format&fit=crop&w=60&h=60"} 
+                  src={mockUser.profileImageUrl} 
                   alt="User" 
                   className="w-8 h-8 rounded-full object-cover flex-shrink-0" 
                 />
@@ -194,7 +160,7 @@ export default function ChatPanel() {
             <Card className="glass-panel max-w-xs ai-glow">
               <CardContent className="p-4">
                 <p className="text-sm text-gray-800">
-                  Hello {(user as any)?.firstName || 'there'}! I'm here to help you create amazing content. What would you like to work on today?
+                  Hello {mockUser.firstName}! I'm here to help you create amazing content. What would you like to work on today?
                 </p>
                 <span className="text-xs text-gray-500 mt-2 block">Just now</span>
               </CardContent>
@@ -254,7 +220,7 @@ export default function ChatPanel() {
               value={message}
               onChange={(e) => setMessage(e.target.value)}
               className="glass-panel border-0 focus:ring-2 focus:ring-blue-500/50 text-gray-800 placeholder-gray-500 pr-12"
-              disabled={sendMessageMutation.isPending}
+              disabled={isTyping}
             />
             <Button
               type="button"
@@ -268,7 +234,7 @@ export default function ChatPanel() {
           <Button 
             type="submit"
             className="creator-gradient text-white hover:scale-105 transition-all duration-200 ai-glow"
-            disabled={!message.trim() || sendMessageMutation.isPending}
+            disabled={!message.trim() || isTyping}
           >
             <Send className="h-4 w-4" />
           </Button>

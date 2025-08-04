@@ -7,10 +7,15 @@ import { useToast } from "@/hooks/use-toast";
 export default function StatsCards() {
   const { toast } = useToast();
   
-  const { data: stats, isLoading } = useQuery({
-    queryKey: ["/api/user/stats"],
-    retry: false,
-  });
+  // Mock stats data for demonstration
+  const stats = {
+    projectCount: 12,
+    aiInteractions: 847,
+    revenue: 2847,
+    communityMembers: 1247
+  };
+  
+  const isLoading = false;
 
   const statsData = [
     {
